@@ -1,0 +1,15 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "url": "/host/credit-card-payment-api/payment-status"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "lastUpdateDate": "2026-06-07T10:00:00Z",
+      "status": "CONFIRMED"
+    }
+  }
+}

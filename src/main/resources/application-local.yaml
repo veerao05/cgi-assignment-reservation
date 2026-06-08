@@ -1,0 +1,14 @@
+# Active when SPRING_PROFILES_ACTIVE=local (or --spring.profiles.active=local).
+# Overrides application.yaml with dev-only conveniences. Keep production-unsafe stuff here.
+
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.cgi.reservation: DEBUG
+    org.hibernate.SQL: DEBUG

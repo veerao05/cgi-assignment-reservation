@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: room-reservation-service
+  web:
+    resources:
+      add-mappings: false
+  datasource:
+    url: jdbc:h2:mem:roomreservation;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: room-reservation-service
+      auto-offset-reset: earliest
+      # Keys are unused (events carry a null key); set explicitly so the config is self-documenting
+      # rather than relying on Spring Boot's StringDeserializer default.
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.value.default.type: com.cgi.reservation.events.BankTransferPaymentEvent
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+    listener:
+      auto-startup: ${KAFKA_LISTENER_AUTOSTARTUP:true}
+
+logging:
+  level:
+    com.cgi.reservation: DEBUG
+
+credit-card-payment-service:
+  base-url: http://localhost:9090/host/credit-card-payment-api
+  connect-timeout-ms: 5000
+  read-timeout-ms: 5000
+
+bank-transfer:
+  topic: bank-transfer-payment-update
+
+reservation:
+  auto-cancel:
+    # Requirement #3: cancel BANK_TRANSFER bookings still unpaid `days-before-start` days
+    # before their start date. Runs daily at 01:00 by default (6-field Spring cron).
+    cron: "0 0 1 * * *"
+    days-before-start: 2

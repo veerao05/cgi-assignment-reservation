@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/host/credit-card-payment-api/payment-status",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.paymentReference",
+          "matches": ".*REJ.*"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "lastUpdateDate": "2026-06-07T10:00:00Z",
+      "status": "REJECTED"
+    }
+  }
+}

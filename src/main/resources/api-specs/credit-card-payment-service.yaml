@@ -1,0 +1,90 @@
+# Contract for the external credit-card-payment-service consumed by ReservationService
+# via CreditCardPaymentClient. Kept here for traceability — not used at runtime.
+#
+# Note: this is a cleaned-up copy of the spec shipped with the assignment. The original
+# had three issues:
+#   1. server URL was malformed:   http//:localhost:9090//host/credit-card-payment-api
+#      -> corrected to:            http://localhost:9090/host/credit-card-payment-api
+#   2. status enum was declared with invalid OpenAPI 3 syntax (`format: enum` + items)
+#      -> corrected to:            type: string, enum: [CONFIRMED, REJECTED]
+#   3. status.description was a copy-paste leftover ("Expiry date of the driving license")
+#      -> corrected to:            "Status of the payment"
+openapi: 3.0.3
+info:
+  title: Credit card payment api
+  description: API to retrieve status of the credit card payment
+  version: 1.0.0
+servers:
+  - url: http://localhost:9090/host/credit-card-payment-api
+paths:
+  /payment-status:
+    post:
+      summary: retrieve payment status
+      description: Accepts payment reference and provides the status of the payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentStatusRetrievalRequest'
+      responses:
+        '200':
+          description: Successful response with payment status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStatusResponse'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Payment not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+components:
+  schemas:
+    PaymentStatusRetrievalRequest:
+      type: object
+      properties:
+        paymentReference:
+          type: string
+          description: reference of the payment
+          example: DL123456789
+      required:
+        - paymentReference
+    PaymentStatusResponse:
+      type: object
+      properties:
+        lastUpdateDate:
+          type: string
+          description: last updated at
+          format: date-time
+          example: 2017-07-21T17:32:28Z
+        status:
+          type: string
+          description: Status of the payment
+          enum:
+            - CONFIRMED
+            - REJECTED
+          example: CONFIRMED
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message

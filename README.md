@@ -24,6 +24,75 @@ cancellation of bank-transfer bookings that go unpaid.
 
 ---
 
+## High-level flow
+
+```
+Client  ──POST /reservations──▶  ReservationController
+                                          │
+                                          ▼
+                                  ReservationFacade
+                                          │
+                                          ▼
+                                   StatusResolver        (branches by paymentMode)
+                                          │
+            ┌─────────────────────────────┼─────────────────────────────┐
+            ▼                             ▼                             ▼
+          CASH                      CREDIT_CARD                   BANK_TRANSFER
+            │                             │                             │
+            │                             ▼                             │
+            │                 CreditCardPaymentClient                   │
+            │                             │                             │
+            │                             ▼  HTTPS                      │
+            │                 credit-card-payment-service               │
+            │                             │                             │
+            │                  CONFIRMED ─┴─ REJECTED  ──▶  422         │
+            │                             │                             │
+            ▼                             ▼                             ▼
+       CONFIRMED                     CONFIRMED                   PENDING_PAYMENT
+            │                             │                             │
+            └─────────────────────────────┼─────────────────────────────┘
+                                          ▼
+                                 ReservationCreator
+                         (lock room → overlap check → insert)
+                                          │
+                                          ▼
+                                        H2 DB
+                                          │
+                                          ▼
+                              201  { reservationId, status }
+
+
+─── Async confirmation (BANK_TRANSFER only) ────────────────────────────
+
+Bank  ──publish──▶  Kafka  bank-transfer-payment-update
+                                          │
+                                          ▼
+                            BankTransferPaymentConsumer
+                                          │
+                          ┌───────────────┴───────────────┐
+                          ▼                               ▼
+                     (malformed)                       (valid)
+                          │                               │
+                          ▼                               ▼
+                         DLT                     ReservationFacade
+                                                          │
+                                                          ▼
+                                                        H2 DB
+                                                PENDING_PAYMENT ──▶ CONFIRMED
+                                                   (once fully paid)
+
+
+─── Scheduled auto-cancel (cron daily 01:00) ───────────────────────────
+
+AutoCancelScheduler  ──▶  ReservationFacade  ──▶  H2 DB
+                                                    │
+                                                    ▼
+                                          PENDING_PAYMENT ──▶ CANCELLED
+                                       (startDate ≤ today + 2d, unpaid)
+```
+
+---
+
 ## Prerequisites
 
 - **JDK 25** — the Gradle toolchain is pinned to Java 25 (`build.gradle`). Gradle must be able to find a JDK 25 installation.
